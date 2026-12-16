@@ -152,13 +152,19 @@ def get_bayes_settings():
     root = read_xml_config()
     settings = root.find('bayes_settings')
     
+    # Helper to safely get optional text with default
+    def get_text(elem_name, default=''):
+        elem = settings.find(elem_name)
+        return elem.text if elem is not None else default
+    
     data = {
         'parameter': [
             'initialpos','model_type', 'steps', 'adapt_interval', 'burnin',
             'Model_List', 'Scaler_List', 'Obs_List', 'list1',
             'samples_file', 'obsfile', 'output_file', 'sampler_method',
             'dream_n_chains', 'dream_delta', 'dream_c', 'dream_c_star',
-            'dream_n_crossover', 'dream_p_gamma_unity', 'dream_thin'
+            'dream_n_crossover', 'dream_p_gamma_unity', 'dream_thin',
+            'use_batched', 'device', 'compile_xla'
         ],
         'value': [
             settings.find('initialpos').text,
@@ -180,7 +186,10 @@ def get_bayes_settings():
             settings.find('dream_c_star').text,
             settings.find('dream_n_crossover').text,
             settings.find('dream_p_gamma_unity').text,
-            settings.find('dream_thin').text
+            settings.find('dream_thin').text,
+            get_text('use_batched', 'true'),
+            get_text('device', 'cpu'),
+            get_text('compile_xla', 'true')
         ]
     }
     

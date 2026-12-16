@@ -80,5 +80,9 @@
         <dream_n_crossover>3</dream_n_crossover>
         <dream_p_gamma_unity>0.1</dream_p_gamma_unity>
         <dream_thin>1</dream_thin>
+        <!-- Batched evaluation settings (only used with DREAM sampler) -->
+        <use_batched>true</use_batched><!-- true/false: use batched model evaluation -->
+        <device>cpu</device><!-- cpu/gpu: computation device for neural networks -->
+        <compile_xla>true</compile_xla><!-- true/false: enable XLA compilation for TF models -->
     </bayes_settings>
 </configuration>
