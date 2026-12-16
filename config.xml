@@ -12,7 +12,7 @@
 
     <!-- Emulator Metadata-->
     <emulator_metadata>
-        <save_name>CRAFT_Xulin_RF2</save_name>
+        <save_name>CRAFT_multiPFT_RF2</save_name>
         <thres>0.00001</thres>
         <emulator_drive>data/Vars/</emulator_drive>
         <fates_samples>fates-parameters-sampled.csv</fates_samples><!--Should be in CRAFT main <-->
@@ -22,13 +22,13 @@
     <!-- Emulator Settings-->
     <emulator_settings>
         <variable>
-            <var_name>[fates_basalarea,fates_nplant]</var_name>
-            <fates_runs>[fates_basalareaPFTannMean.csv,fates_nplantPFTannMean.csv]</fates_runs>
-            <xs>[4,4]</xs> <!--where are the variables pythonic x_start<-->
-            <xe>[27,26]</xe><!-- x_end<-->
-            <y_i>[1,1]</y_i><!--where is y<-->
-            <scaler>[1,1]</scaler><!-- scale_y<-->
-            <downsample>[1,1]</downsample><!-- downsample very large projects on small computer. <-->
+            <var_name>[FATES_GPP,FATES_NPP,FATES_LAI,FATES_NEP,FATES_MORTALITY_CANOPY]</var_name>
+            <fates_runs>[FATES_emulator_dataset_multi_pft_onehot.csv,FATES_emulator_dataset_multi_pft_onehot.csv,FATES_emulator_dataset_multi_pft_onehot.csv,FATES_emulator_dataset_multi_pft_onehot.csv,FATES_emulator_dataset_multi_pft_onehot.csv]</fates_runs>
+            <xs>[2,2,2,2,2]</xs> <!--col 2 = first site_* dummy; cols 2-38 = 10 site dummies + year..pft2_mort_bmort (combo_id/site excluded)-->
+            <xe>[39,39,39,39,39]</xe><!-- x_end (exclusive); col 39 = FATES_GPP -->
+            <y_i>[39,40,41,42,43]</y_i><!-- FATES_GPP,FATES_NPP,FATES_LAI,FATES_NEP,FATES_MORTALITY_CANOPY -->
+            <scaler>[1,1,1,1,1]</scaler><!-- scale_y -->
+            <downsample>[1,1,1,1,1]</downsample><!-- downsample very large projects on small computer. -->
         </variable>
     </emulator_settings>
     <!-- Neural Network Configuration-->
@@ -54,9 +54,9 @@
         <steps>11000</steps>
         <adapt_interval>100</adapt_interval>
         <burnin>2000</burnin>
-        <model_list>['CRAFT_Xulin_RF2fates_basalarea','CRAFT_Xulin_RF2fates_nplant']</model_list>
-        <fit_order>CRAFT_Xulin_RF2_FitOrder.csv</fit_order>
-        <scaler_list>['CRAFT_Xulin_RF2fates_basalarea_Scalar','CRAFT_Xulin_RF2fates_nplant_Scalar']</scaler_list>
+        <model_list>['CRAFT_multiPFT_RF2FATES_GPP','CRAFT_multiPFT_RF2FATES_NPP','CRAFT_multiPFT_RF2FATES_LAI','CRAFT_multiPFT_RF2FATES_NEP','CRAFT_multiPFT_RF2FATES_MORTALITY_CANOPY']</model_list>
+        <fit_order>CRAFT_multiPFT_RF2_FitOrder.csv</fit_order>
+        <scaler_list>['CRAFT_multiPFT_RF2FATES_GPP_Scalar','CRAFT_multiPFT_RF2FATES_NPP_Scalar','CRAFT_multiPFT_RF2FATES_LAI_Scalar','CRAFT_multiPFT_RF2FATES_NEP_Scalar','CRAFT_multiPFT_RF2FATES_MORTALITY_CANOPY_Scalar']</scaler_list>
         <obs_list>["PFT1_BA_case1","PFT2_BA_case1","PFT3_BA_case1","PFT4_BA_case1",
                       "PFT1_BA_case2","PFT2_BA_case2","PFT3_BA_case2","PFT4_BA_case2",
                       "Stem_DIA5_case1", "Stem_DIA5_case1","Stem_DIA6_case1","Stem_DIA7_case1","Stem_DIA8_case1","Stem_DIA9_case1","Stem_DIA10_case1","Stem_DIA11_case1","Stem_DIA12_case1","Stem_DIA13_case1",
