@@ -42,7 +42,7 @@ print("="*70)
 
 # Load settings from XML config file
 Settings = get_bayes_settings()
-
+print(Settings)
 initialpos = int(Settings.loc['initialpos', 'value'])
 model_type = Settings.loc['model_type', 'value']
 steps = int(Settings.loc['steps', 'value'])
@@ -56,10 +56,12 @@ samples_file = Settings.loc['samples_file', 'value']
 obsfile = Settings.loc['obsfile', 'value']
 output_file = Settings.loc['output_file', 'value']
 
+fit_order= Settings.loc['fit_order', 'value']
+
 # Device selection: 'cpu' or 'gpu'
 device = Settings.loc['device', 'value'] if 'device' in Settings.index else 'cpu'
-use_batched = Settings.loc['use_batched', 'value'].lower() == 'true' if 'use_batched' in Settings.index else True
-compile_xla = Settings.loc['compile_xla', 'value'].lower() == 'true' if 'compile_xla' in Settings.index else True
+use_batched =True  #Settings.loc['use_batched', 'value'].lower() == 'true' if 'use_batched' in Settings.index else True
+compile_xla =True#  Settings.loc['compile_xla', 'value'].lower() == 'true' if 'compile_xla' in Settings.index else True
 
 print(f"Computation device: {device.upper()}")
 print(f"Batched evaluation: {use_batched}")
@@ -77,7 +79,7 @@ print(f"  Output file: {output_file}")
 samples = pd.read_csv(samples_file)
 
 Emdir = "data/Models/"
-Varset = pd.read_csv("diag/FitOrder.csv")
+Varset = pd.read_csv("diag/"+fit_order)
 
 if (model_type == "Xiulin_nn") | (model_type == "Xiulin_rf"):
     Varset = Varset.iloc[:, 1].values
@@ -279,7 +281,7 @@ if sampler_method == 'dream':
     )
     
     # Convert to DataFrame and save
-    Fixedlog = pd.DataFrame(samples_dream, columns=Varset2)
+    Fixedlog = pd.DataFrame(scaler_pars.inverse_transform(samples_dream), columns=Varset2)
     Fixedlog['log_posterior'] = log_posts_dream
     Fixedlog.to_csv(output_file, index=False)
     

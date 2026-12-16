@@ -13,6 +13,7 @@ import os
 import warnings
 import tensorflow as tf
 from typing import Callable, Tuple, List
+import time
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -328,7 +329,7 @@ def CleanScaleObs(Obs_save, list1,model_type):
     """
     Obs_save['obs']=Obs_save['obs'].astype("float")
     if  (model_type == "Xiulin_rf")| (model_type == "Xiulin_nn"):
-        print("nodate")
+        print("Custom")
     else:
         Obs_save = Obs_save.dropna()
         Obs_save['Date'] = pd.to_datetime(Obs_save["Date"])
@@ -693,6 +694,7 @@ class DREAMSampler:
         if self.chains is None:
             raise ValueError("Chains not initialized. Call initialize_chains() first.")
         
+        start_time = time.perf_counter()
         # Storage for all iterations
         all_chains_history = np.zeros((n_iterations, self.n_chains, self.n_params))
         all_log_posts_history = np.zeros((n_iterations, self.n_chains))
@@ -736,11 +738,14 @@ class DREAMSampler:
                         self.log_posteriors[outlier_idx] = self.log_posterior(self.chains[outlier_idx])
             
             # Progress reporting
-            if (iteration + 1) % 100 == 0:
+            if (iteration + 1) % 10 == 0:
                 accept_rate = np.mean(accepted_per_iteration[max(0, iteration-499):iteration+1])*100
+                end_time = time.perf_counter()
+                elapsed_time = end_time - start_time
                 print(f"Iteration {iteration + 1}/{n_iterations} - "
                       f"Acceptance percentage: {accept_rate:.3f} - "
-                      f"Mean log-posterior: {np.mean(self.log_posteriors):.2f}")
+                      f"Mean log-posterior: {np.mean(self.log_posteriors):.2f}"
+                      f"Elapsed time: {elapsed_time:.6f} seconds")
         
         # Extract post-burnin samples with thinning
         samples = []

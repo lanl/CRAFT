@@ -36,6 +36,8 @@ steps = int(Settings.loc['steps', 'value'])
 adapt_interval = int(Settings.loc['adapt_interval', 'value'])
 burnin = int(Settings.loc['burnin', 'value'])
 Model_List = eval(Settings.loc['Model_List', 'value'])
+print(Settings)
+Fit_Order = Settings.loc['Fit_Order', 'value']
 Scaler_List = eval(Settings.loc['Scaler_List', 'value'])
 Obs_List = eval(Settings.loc['Obs_List', 'value'])
 list1 = eval(Settings.loc['list1', 'value'])
@@ -57,7 +59,7 @@ print(f"  Output file: {output_file}")
 samples = pd.read_csv(samples_file)
 
 Emdir = "data/Models/"
-Varset = pd.read_csv("diag/FitOrder.csv")
+Varset = pd.read_csv("diag/"+Fit_Order)
 #
 # 
 # if (model_type == "rf")|(model_type == "Xiulin_rf"):
@@ -141,7 +143,6 @@ if LOADIN:
 # ============================================================================
 
 def log_prob_wrapper(regrli_local, scarleri_local, x):
-    """Wrapper to provide all necessary arguments to log_prob"""
     return log_prob(
         regrli_local, scarleri_local, x, scaler_pars, Varset2, samples, 
         Model_List, Scaler_List, Obs_List, Obs_save, Varset, Names, Names2, obli
@@ -226,7 +227,7 @@ if sampler_method == 'dream':
     )
     
     # Convert to DataFrame and save
-    Fixedlog = pd.DataFrame(samples_dream, columns=Varset2)
+    Fixedlog = pd.DataFrame(samples_dream) #, columns=Varset2
     Fixedlog['log_posterior'] = log_posts_dream
     Fixedlog.to_csv(output_file, index=False)
     

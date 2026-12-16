@@ -160,7 +160,7 @@ def get_bayes_settings():
     data = {
         'parameter': [
             'initialpos','model_type', 'steps', 'adapt_interval', 'burnin',
-            'Model_List', 'Scaler_List', 'Obs_List', 'list1',
+            'Model_List', 'Scaler_List', 'Obs_List', 'list1','fit_order',
             'samples_file', 'obsfile', 'output_file', 'sampler_method',
             'dream_n_chains', 'dream_delta', 'dream_c', 'dream_c_star',
             'dream_n_crossover', 'dream_p_gamma_unity', 'dream_thin',
@@ -176,6 +176,7 @@ def get_bayes_settings():
             settings.find('scaler_list').text,
             settings.find('obs_list').text,
             settings.find('list1').text,
+            settings.find('fit_order').text,
             settings.find('samples_file').text,
             settings.find('obsfile').text,
             settings.find('output_file').text,

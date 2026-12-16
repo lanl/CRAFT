@@ -149,6 +149,8 @@ def learn(x, y, save, filename, model_type="rf", nn_config=None):
         print("Test set score_ "+str(RF_testscore))
     else:  # Neural Network
         # Default NN configuration if not provided
+        print("nn_config is:")
+        print(nn_config)
         if nn_config is None:
             nn_config = {
                 'layer_sizes': [64, 32, 1],
@@ -318,19 +320,19 @@ if __name__ == "__main__":
         if len(ImportanceDF) > 0:
             ImportanceDF.to_csv("diag/Full_Importance.csv")
             NewVars = pd.DataFrame(ImportanceDF["Variable"].unique())
-            NewVars.to_csv("diag/FitOrder.csv")
+            NewVars.to_csv("diag/"+SaveName+"_FitOrder.csv")
         else:
             # For NN, we don't have feature importance, so create an empty file
             pd.DataFrame().to_csv("diag/Full_Importance.csv")
             # Use all columns for reduced model
             NewVars = pd.DataFrame(x.columns)
-            NewVars.to_csv("diag/FitOrder.csv")
+            NewVars.to_csv("diag/"+SaveName+"_FitOrder.csv")
     if thres==0:
         exit()
     # For the second stage (reduced model), load the fit order from previous stage
-    if os.path.exists("diag/FitOrder.csv"):
+    if os.path.exists("diag/"+SaveName+"_FitOrder.csv"):
          # Random Forest
-            NewVars = pd.read_csv("diag/FitOrder.csv")
+            NewVars = pd.read_csv("diag/"+SaveName+"_FitOrder.csv")
             NewVars = NewVars.iloc[:,1].values
             print(NewVars)
             ImportanceDF = pd.DataFrame({}) 

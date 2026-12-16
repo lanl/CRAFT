@@ -19,6 +19,7 @@ import os
 import warnings
 import tensorflow as tf
 from typing import Callable, Tuple, List, Optional, Union, Dict, Any
+import time
 warnings.filterwarnings('ignore')
 
 # Enable XLA compilation for TensorFlow
@@ -99,18 +100,14 @@ def build_obs_configs(Obs_save: pd.DataFrame, Obs_List: List[str], Model_List: L
         # VarsetSub = [param_cols..., time_cols...] in final feature vector
         param_indices = []
         time_indices = []
-        # Also track which Varset2 parameter index maps to each param_index
-        param_var_indices = []  # indices into Varset2
         for j, col in enumerate(VarsetSub):
             if col in Varset2:
                 param_indices.append(j)
-                param_var_indices.append(np.where(Varset2 == col)[0][0])
             else:
                 time_indices.append(j)
         
         param_indices = np.array(param_indices, dtype=np.int32)
         time_indices = np.array(time_indices, dtype=np.int32)
-        param_var_indices = np.array(param_var_indices, dtype=np.int32)
         n_params_in_sub = len(param_indices)
         n_time_in_sub = len(time_indices)
         
@@ -124,14 +121,13 @@ def build_obs_configs(Obs_save: pd.DataFrame, Obs_List: List[str], Model_List: L
             'regr': regr,
             'scaler': scaler,
             'obscaler': obscaler,
-            'my_arr': my_arr,                    # (n_obs, n_time_features)
+            'my_arr': my_arr,                    # (n_obs, n_features)
             'obs_vals': obs_vals,                # (n_obs,)
             'error_vals': error_vals,            # (n_obs,)
             'n_obs': n_obs,
             'VarsetSub': VarsetSub,              # column names
             'param_indices': param_indices,      # where params go in feature vector
             'time_indices': time_indices,        # where time vars go
-            'param_var_indices': param_var_indices,  # which Varset2 params
             'n_params_in_sub': n_params_in_sub,
             'n_time_in_sub': n_time_in_sub,
             'is_lwp': is_lwp,
@@ -222,7 +218,6 @@ def log_prob_batched(X: np.ndarray, scaler_pars: StandardScaler,
             obscaler = config['obscaler']
             param_indices = config['param_indices']
             time_indices = config['time_indices']
-            param_var_indices = config['param_var_indices']  # which Varset2 params
             n_params_in_sub = config['n_params_in_sub']
             n_time_in_sub = config['n_time_in_sub']
             is_lwp = config['is_lwp']
@@ -232,10 +227,9 @@ def log_prob_batched(X: np.ndarray, scaler_pars: StandardScaler,
             total_rows = n_chains * n_obs
             n_features = n_params_in_sub + n_time_in_sub
             
-            # Select the correct parameters for this obs set from X_orig (all Varset2 params)
-            # param_var_indices maps param position in VarsetSub -> index in Varset2
-            X_selected = X_orig[:, param_var_indices]  # (n_chains, n_params_in_sub)
-            X_repeated = np.repeat(X_selected, n_obs, axis=0)  # (total_rows, n_params_in_sub)
+            # Repeat parameters for each observation
+            # X_orig: (n_chains, n_params) -> take only the params needed for this obs set
+            X_repeated = np.repeat(X_orig[:, :n_params_in_sub], n_obs, axis=0)  # (total_rows, n_params_in_sub)
             
             # Tile time variables for each chain
             # my_arr: (n_obs, n_time_features) -> (total_rows, n_time_features)
@@ -679,7 +673,7 @@ class DREAMSamplerBatched:
         all_chains_history = np.zeros((n_iterations, self.n_chains, self.n_params))
         all_log_posts_history = np.zeros((n_iterations, self.n_chains))
         accepted_per_iteration = np.zeros((n_iterations, self.n_chains))
-        
+        start_time = time.perf_counter()
         for iteration in range(n_iterations):
             # Vectorized proposal generation
             proposals = self.generate_all_proposals_vectorized(self.chains)
@@ -715,9 +709,12 @@ class DREAMSamplerBatched:
             
             if verbose and (iteration + 1) % 100 == 0:
                 accept_rate = np.mean(accepted_per_iteration[max(0, iteration-499):iteration+1]) * 100
+                end_time = time.perf_counter()
+                elapsed_time = end_time - start_time
                 print(f"Iteration {iteration + 1}/{n_iterations} - "
                       f"Acceptance: {accept_rate:.3f}% - "
-                      f"Mean log-post: {np.mean(self.log_posteriors):.2f}")
+                      f"Mean log-post: {np.mean(self.log_posteriors):.2f} - "
+                      f"Elapsed time: {elapsed_time:.6f} seconds")
         
         # Extract post-burnin samples with thinning
         samples = []
@@ -740,7 +737,7 @@ class DREAMSamplerBatched:
 
 
 # ============================================================================
-# ORIGINAL DREAM SAMPLER (for comparison)
+# ORIGINAL DREAM SAMPLER 
 # ============================================================================
 
 class DREAMSampler:
@@ -851,7 +848,7 @@ class DREAMSampler:
         all_chains_history = np.zeros((n_iterations, self.n_chains, self.n_params))
         all_log_posts_history = np.zeros((n_iterations, self.n_chains))
         accepted_per_iteration = np.zeros((n_iterations, self.n_chains))
-        
+        start_time = time.perf_counter()
         for iteration in range(n_iterations):
             accepts = np.zeros(self.n_chains, dtype=bool)
             
@@ -868,8 +865,8 @@ class DREAMSampler:
             all_chains_history[iteration] = self.chains.copy()
             all_log_posts_history[iteration] = self.log_posteriors.copy()
             accepted_per_iteration[iteration] = accepts
-            self.acceptance_rate.append(accepts)
-            
+
+            elapsed_time = end_time - start_time
             if iteration > burnin and iteration % 100 == 0:
                 outliers = self.detect_outliers()
                 if np.any(outliers):
@@ -880,11 +877,14 @@ class DREAMSampler:
                                                    np.random.normal(0, 0.01, self.n_params)
                         self.log_posteriors[outlier_idx] = self.log_posterior(self.chains[outlier_idx])
             
-            if verbose and (iteration + 1) % 100 == 0:
+            if (iteration + 1) % 10 == 0:
                 accept_rate = np.mean(accepted_per_iteration[max(0, iteration-499):iteration+1]) * 100
+                end_time = time.perf_counter()
+                elapsed_time = end_time - start_time
                 print(f"Iteration {iteration + 1}/{n_iterations} - "
                       f"Acceptance: {accept_rate:.3f}% - "
-                      f"Mean log-post: {np.mean(self.log_posteriors):.2f}")
+                      f"Mean log-post: {np.mean(self.log_posteriors):.2f}"
+                      f"Elapsed time: {elapsed_time:.6f} seconds")
         
         samples = []
         log_posts = []
